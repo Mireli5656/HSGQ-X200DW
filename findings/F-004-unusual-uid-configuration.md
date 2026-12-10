@@ -19,7 +19,7 @@ The accounts included:
 
 - `root`
 - `telecomadmin`
-- `nobody`
+- `admintelecom`
 
 ## Security Considerations
 
