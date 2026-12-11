@@ -1,70 +1,72 @@
-# F-021: FTP Service Running Through Root-Configured inetd
+# F-022: Telnet Remote Administration Service
 
 ## Overview
 
-| Field               | Details                                   |
-|---------------------|-------------------------------------------|
-| Finding ID          | F-021                                     |
-| Affected Components | GNU Inetutils FTPd, `inetd`               |
-| Device              | HSGQ-X200DWU                              |
-| Firmware            | V2.0.0R01-6527                            |
-| Severity            | Medium (Preliminary Hardening Assessment) |
-| Status              | Observed                                  |
+| Field              | Details                                   |
+|--------------------|-------------------------------------------|
+| Finding ID         | F-022                                     |
+| Affected Component | BusyBox `telnetd`                         |
+| Device             | HSGQ-X200DWU                              |
+| Firmware           | V2.0.0R01-6527                            |
+| Severity           | Medium (Preliminary Hardening Assessment) |
+| Status             | Observed                                  |
 
 ## Description
 
-The router provides an FTP service through `inetd`. The service configuration specifies `root` as the account used to launch the FTP daemon.
+The router provides a Telnet remote administration service through `inetd`.
+
+Telnet does not encrypt its communication by default, making it unsuitable for administration over untrusted networks.
 
 ## Evidence
 
 ### Service Configuration (`/etc/inetd.conf`)
 
 ```text
-ftp stream tcp nowait root /bin/ftpd
+telnet stream tcp nowait root /bin/telnetd
 ```
 
-### Nmap Service Identification
+### Nmap Service Discovery
 
 ```text
-21/tcp open  ftp  GNU Inetutils FTPd 1.4.1
+23/tcp open  telnet
 ```
 
-### FTP Banner
+### Process Information
 
 ```text
-220 RTK_GW FTP server (GNU inetutils 1.4.1) ready.
+3029 root      2468 S    /bin/telnetd
 ```
 
-### Binary Metadata
+### Binary Information
 
 ```text
--rwxrwxr-x    1 root     0            63152 May 27  2026 /bin/ftpd
+/bin/telnetd -> busybox
+BusyBox v1.22.1
 ```
 
 ## Security Impact
 
-Launching a network-facing FTP daemon with root privileges increases the potential impact of a service compromise.
-
-Traditional FTP also does not provide transport encryption by default, so credentials and transferred data may be exposed when used over an untrusted network.
+- Telnet traffic is not encrypted by default.
+- Authentication information and session data may be exposed to network observers.
+- The service is configured to launch with root privileges.
+- A compromised Telnet service could have a significant impact because of its privileged execution context.
 
 ## Recommendations
 
 The firmware vendor should:
 
-- Disable FTP if it is not required.
-- Prefer encrypted file-transfer mechanisms.
-- Ensure the daemon drops privileges to the authenticated user after login.
-- Restrict access to trusted management interfaces.
-- Review authentication and filesystem access controls.
+- Disable Telnet in production firmware.
+- Use SSH for remote administration.
+- Restrict management access to trusted LAN interfaces.
+- Avoid running management services with unnecessary privileges.
 
 ## Limitations
 
-- No login attempt was performed.
-- No credentials were tested or collected.
-- No file transfer was performed.
-- WAN accessibility was not established.
-- The configuration documents the launch account; actual daemon runtime credentials were not independently observed.
+- No dedicated authentication testing was performed.
+- No network traffic was captured.
+- No WAN-side exposure was established.
+- No authentication bypass or exploitation was attempted.
 
 ## Conclusion
 
-FTP is available on TCP port `21` and is configured to launch through `inetd` as root. This is a service-hardening concern, not proof of an exploitable vulnerability.
+Telnet is enabled on TCP port `23` and configured through `inetd` with root privileges. Its lack of transport encryption represents a security-hardening concern.
